@@ -46,6 +46,9 @@
   let activeMeta = { title: "YouTube Preview", url: "" };
   let isExpanded = false;
   let isDraggingSeek = false;
+  let userPaused = false;
+  let expandedAt = 0;
+  let liftedAncestors = [];
   let hudIdleTimer = null;
   let keepAliveTimer = null;
   let toastTimer = null;
@@ -97,8 +100,13 @@
   function getActivePreviewElement() {
     const candidates = document.querySelectorAll(PREVIEW_SELECTORS);
     for (const el of candidates) {
-      const video = el.querySelector("video");
-      if (!video) continue;
+      const videos = Array.from(el.querySelectorAll("video"));
+      if (videos.length === 0) continue;
+      // Prefer an active/playing video over any empty placeholder <video>
+      const video =
+        videos.find((v) => !v.paused && v.readyState > 0) ||
+        videos.find((v) => v.readyState > 0 || Boolean(v.currentSrc)) ||
+        videos[0];
       const rect = el.getBoundingClientRect();
       if (rect.width >= 80 && rect.height >= 45) {
         const style = window.getComputedStyle(el);
@@ -108,6 +116,23 @@
       }
     }
     return null;
+  }
+
+  function liftAncestors(el) {
+    unliftAncestors();
+    let cur = el.parentElement;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      cur.classList.add("ytpe-ancestor-lift");
+      liftedAncestors.push(cur);
+      cur = cur.parentElement;
+    }
+  }
+
+  function unliftAncestors() {
+    for (const el of liftedAncestors) {
+      el.classList.remove("ytpe-ancestor-lift");
+    }
+    liftedAncestors = [];
   }
 
   function extractMetadata(card, preview) {
@@ -370,10 +395,19 @@
   function attachVideoListeners(video) {
     detachVideoListeners();
     const onUpdate = () => syncHudState();
-    const events = ["timeupdate", "play", "pause", "volumechange", "ratechange", "loadedmetadata", "progress"];
+    const onPauseGuard = () => {
+      // If YouTube's hover teardown tries to pause immediately after expanding, resume it.
+      if (isExpanded && !userPaused && Date.now() - expandedAt < 1200) {
+        video.play().catch(() => {});
+      }
+      syncHudState();
+    };
+    const events = ["timeupdate", "play", "volumechange", "ratechange", "loadedmetadata", "progress"];
     events.forEach((ev) => video.addEventListener(ev, onUpdate));
+    video.addEventListener("pause", onPauseGuard);
     videoEventCleanup = () => {
       events.forEach((ev) => video.removeEventListener(ev, onUpdate));
+      video.removeEventListener("pause", onPauseGuard);
     };
   }
 
@@ -411,6 +445,8 @@
     activeVideo = found.video;
     activeMeta = extractMetadata(lastHoveredCard, activePreview);
     isExpanded = true;
+    userPaused = false;
+    expandedAt = Date.now();
 
     mountUI();
     expandBtn.classList.remove("ytpe-visible");
@@ -425,7 +461,7 @@
 
     document.documentElement.classList.add("ytpe-scroll-lock");
     document.body.classList.add("ytpe-scroll-lock");
-    backdrop.classList.add("ytpe-active");
+    liftAncestors(activePreview);
     activePreview.classList.add("ytpe-expanded");
 
     attachVideoListeners(activeVideo);
@@ -447,6 +483,7 @@
   function collapsePreview() {
     if (!isExpanded) return;
     isExpanded = false;
+    userPaused = false;
 
     stopKeepAlive();
     detachVideoListeners();
@@ -460,6 +497,7 @@
     if (activePreview) {
       activePreview.classList.remove("ytpe-expanded");
     }
+    unliftAncestors();
 
     if (document.fullscreenElement) {
       document.exitFullscreen?.().catch(() => {});
@@ -473,8 +511,10 @@
   function togglePlay() {
     if (!activeVideo) return;
     if (activeVideo.paused) {
+      userPaused = false;
       activeVideo.play().catch(() => {});
     } else {
+      userPaused = true;
       activeVideo.pause();
     }
     wakeHud();

@@ -187,6 +187,13 @@
       color: var(--muted);
     }
 
+    /* Realistic YouTube stacking context (ytd-app sits at low z-index) */
+    .ytd-app-sim {
+      position: relative;
+      z-index: 1;
+      isolation: isolate;
+    }
+
     /* Simulated YouTube singleton ytd-video-preview element */
     ytd-video-preview {
       position: fixed;
@@ -310,20 +317,28 @@
     </div>
   </main>
 
-  <!-- Simulated YouTube singleton hover preview container -->
-  <ytd-video-preview id="mockPreview">
-    <div id="inline-preview-player">
-      <video id="previewVideo" src="sample.mp4" muted loop playsinline preload="auto"></video>
-      <div class="ytp-inline-preview-controls">
-        <button type="button" class="native-pill" data-ytpe-native-mute id="nativeMuteBtn">Muted</button>
+  <!-- Simulated YouTube stacking context & singleton hover preview container -->
+  <div class="ytd-app-sim">
+    <ytd-video-preview id="mockPreview">
+      <div id="video-preview-container">
+        <div id="player-container">
+          <div id="inline-preview-player">
+            <div class="html5-video-container">
+              <video id="previewVideo" src="sample.mp4" muted loop playsinline preload="auto"></video>
+            </div>
+            <div class="ytp-inline-preview-controls">
+              <button type="button" class="native-pill" data-ytpe-native-mute id="nativeMuteBtn">Muted</button>
+            </div>
+            <div class="native-preview-bar"><span id="nativeBarFill"></span></div>
+          </div>
+        </div>
       </div>
-      <div class="native-preview-bar"><span id="nativeBarFill"></span></div>
-    </div>
-    <div id="meta" class="preview-meta">
-      <div class="t" id="previewTitle">Video Title</div>
-      <div class="s" id="previewChannel">Channel</div>
-    </div>
-  </ytd-video-preview>
+      <div id="meta" class="preview-meta">
+        <div class="t" id="previewTitle">Video Title</div>
+        <div class="s" id="previewChannel">Channel</div>
+      </div>
+    </ytd-video-preview>
+  </div>
 
   <script>
     const VIDEOS = [
