@@ -55,7 +55,7 @@ body.ytpe-scroll-lock {
   flex-shrink: 0;
 }
 
-/* Lift every ancestor stacking context so ytd-video-preview can render above the entire YouTube UI */
+/* Lift every ancestor stacking context so ytd-video-preview and <video> can render above the entire YouTube UI */
 .ytpe-ancestor-lift {
   z-index: 2147483200 !important;
   transform: none !important;
@@ -65,6 +65,9 @@ body.ytpe-scroll-lock {
   contain: none !important;
   isolation: auto !important;
   overflow: visible !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  clip-path: none !important;
 }
 
 /* Backdrop is kept hidden so it can never cover ytd-video-preview inside a low z-index parent */
@@ -117,7 +120,14 @@ body.ytpe-scroll-lock {
   border-radius: 0 !important;
   transform: none !important;
   overflow: visible !important;
-  background: #000 !important;
+  background: transparent !important;
+}
+
+.ytpe-expanded ytd-thumbnail,
+.ytpe-expanded .ytp-cued-thumbnail-overlay,
+.ytpe-expanded .ytp-gradient-top,
+.ytpe-expanded .ytp-gradient-bottom {
+  display: none !important;
 }
 
 .ytpe-expanded video {

@@ -120,7 +120,7 @@
 
   function liftAncestors(el) {
     unliftAncestors();
-    let cur = el.parentElement;
+    let cur = el ? el.parentElement : null;
     while (cur && cur !== document.body && cur !== document.documentElement) {
       cur.classList.add("ytpe-ancestor-lift");
       liftedAncestors.push(cur);
@@ -284,6 +284,7 @@
 
   // --- Hover Lock (keeps YouTube preview alive while expanded & while hovering Expand button) ---
   function blockLeaveEvent(e) {
+    if (!e.isTrusted) return;
     const movingToButton =
       e.relatedTarget &&
       (e.relatedTarget === expandBtn || expandBtn.contains(e.relatedTarget));
@@ -294,12 +295,17 @@
     }
 
     if (!isExpanded || !settings.hoverLock) return;
-    if (
-      activePreview &&
-      (e.target === activePreview ||
-        activePreview.contains(e.target) ||
-        (lastHoveredCard && (e.target === lastHoveredCard || lastHoveredCard.contains(e.target))))
-    ) {
+    // While expanded, swallow all leave events so YouTube never tears down the preview
+    e.stopImmediatePropagation();
+  }
+
+  function blockExpandedPointerMove(e) {
+    if (!isExpanded || !settings.hoverLock) return;
+    if (!e.isTrusted) return;
+    wakeHud();
+    // Allow events targeting our HUD controls to reach the HUD, then stop in bubble phase.
+    // Block all other move/over/enter events from reaching YouTube's global hover-exit listeners.
+    if (!hud.contains(e.target)) {
       e.stopImmediatePropagation();
     }
   }
@@ -461,7 +467,8 @@
 
     document.documentElement.classList.add("ytpe-scroll-lock");
     document.body.classList.add("ytpe-scroll-lock");
-    liftAncestors(activePreview);
+    // Lift every ancestor from activeVideo (inside ytd-video-preview) all the way up to <body>
+    liftAncestors(activeVideo);
     activePreview.classList.add("ytpe-expanded");
 
     attachVideoListeners(activeVideo);
@@ -710,9 +717,18 @@
     { passive: true }
   );
 
-  // Capture-phase hover-leave blockers when expanded
+  // Capture-phase hover-leave & move blockers when expanded
   ["mouseleave", "pointerleave", "mouseout", "pointerout"].forEach((eventType) => {
     window.addEventListener(eventType, blockLeaveEvent, true);
+  });
+
+  ["mousemove", "pointermove", "mouseover", "pointerover", "mouseenter", "pointerenter"].forEach((eventType) => {
+    window.addEventListener(eventType, blockExpandedPointerMove, true);
+    hud.addEventListener(eventType, (e) => {
+      if (isExpanded && settings.hoverLock) {
+        e.stopPropagation();
+      }
+    });
   });
 
   // Keyboard shortcuts
