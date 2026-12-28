@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Preview Expander</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <header class="header">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <rect x="2" y="4" width="20" height="16" rx="4" fill="#ff0033" />
+            <path d="M10 8.5L16 12L10 15.5V8.5Z" fill="#fff" />
+          </svg>
+        </span>
+        <div>
+          <h1>Preview Expander</h1>
+          <p class="subtitle">Fullscreen hover previews</p>
+        </div>
+      </div>
+      <label class="switch" title="Enable extension">
+        <input type="checkbox" id="enabledToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="section">
+      <div class="label-row">
+        <span class="label">Default Expand Mode</span>
+      </div>
+      <div class="segmented" role="radiogroup" aria-label="Expand mode">
+        <button type="button" class="seg-btn active" data-mode="theater">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <rect x="5" y="7" width="14" height="10" rx="1" />
+          </svg>
+          Theater Overlay
+        </button>
+        <button type="button" class="seg-btn" data-mode="fullscreen">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+          True Fullscreen
+        </button>
+      </div>
+      <p class="hint" id="modeHint">Fills the browser window with instant Esc exit.</p>
+    </section>
+
+    <section class="section toggles">
+      <div class="toggle-row">
+        <div>
+          <span class="row-title">Auto-unmute on expand</span>
+          <span class="row-desc">Turn on sound when expanding a preview</span>
+        </div>
+        <label class="switch small">
+          <input type="checkbox" id="autoUnmuteToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <span class="row-title">Show hover button</span>
+          <span class="row-desc">Display the floating "Expand" pill on previews</span>
+        </div>
+        <label class="switch small">
+          <input type="checkbox" id="showButtonToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <span class="row-title">Hover lock keep-alive</span>
+          <span class="row-desc">Simulate hover to prevent preview teardown</span>
+        </div>
+        <label class="switch small">
+          <input type="checkbox" id="hoverLockToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="section shortcuts">
+      <span class="label">Shortcuts</span>
+      <div class="shortcut-grid">
+        <div class="shortcut-item"><span>Expand hovered</span><kbd>Shift</kbd>+<kbd>F</kbd></div>
+        <div class="shortcut-item"><span>Play / Pause</span><kbd>Space</kbd></div>
+        <div class="shortcut-item"><span>Mute / Unmute</span><kbd>M</kbd></div>
+        <div class="shortcut-item"><span>Seek &plusmn;5s</span><kbd>&larr;</kbd> <kbd>&rarr;</kbd></div>
+        <div class="shortcut-item"><span>Fullscreen</span><kbd>F</kbd></div>
+        <div class="shortcut-item"><span>Exit overlay</span><kbd>Esc</kbd></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Active on youtube.com</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

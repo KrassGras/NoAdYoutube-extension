@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Preview Expander — Interactive Demo</title>
+  <link rel="stylesheet" href="../content.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --surface-2: #222;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f1f1f1;
+      --muted: #aaaaaa;
+      --accent: #ff0033;
+    }
+    body {
+      font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header.yt-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: rgba(15, 15, 15, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .yt-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .demo-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 0, 51, 0.18);
+      border: 1px solid rgba(255, 0, 51, 0.45);
+      color: #ff6b85;
+    }
+    .instructions {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .instructions kbd {
+      background: #2b2b2b;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: #fff;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 60px;
+    }
+    .banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 0, 51, 0.14), rgba(24, 24, 24, 0.9));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .banner h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .banner p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .popup-preview-btn {
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .popup-preview-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 22px 18px;
+    }
+    .card {
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .thumb {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #1f1f1f;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: border-radius 0.18s ease, transform 0.18s ease;
+    }
+    .card:hover .thumb {
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .thumb-art {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 600;
+      font-size: 14px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    .thumb-art span.sub {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.8;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .duration {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.82);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .meta {
+      display: flex;
+      gap: 11px;
+      padding: 0 2px;
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .meta h3 {
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.32;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+    .meta p {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Simulated YouTube singleton ytd-video-preview element */
+    ytd-video-preview {
+      position: fixed;
+      z-index: 40;
+      display: none;
+      background: #181818;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    ytd-video-preview[active] {
+      display: block;
+    }
+    #inline-preview-player {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+    ytd-video-preview video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ytp-inline-preview-controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+    }
+    .native-pill {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .native-preview-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .native-preview-bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: #ff0033;
+    }
+    #meta.preview-meta {
+      padding: 10px 12px;
+      background: #1f1f1f;
+    }
+    #meta.preview-meta .t {
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #meta.preview-meta .s {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hint-bar {
+      margin-top: 26px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+    }
+    .hint-bar strong { color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="yt-nav">
+    <div class="yt-brand">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+        <rect x="2" y="4" width="20" height="16" rx="4" fill="#ff0033" />
+        <path d="M10 8.5L16 12L10 15.5V8.5Z" fill="#fff" />
+      </svg>
+      YouTube
+      <span class="demo-tag">Extension Live Demo</span>
+    </div>
+    <div class="instructions">
+      Hover any video card &rarr; click <strong>Expand</strong> (or press <kbd>Shift</kbd>+<kbd>F</kbd>)
+    </div>
+  </header>
+
+  <main>
+    <div class="banner">
+      <div>
+        <h1>Interactive Preview Expander Testbed</h1>
+        <p>This page runs the real <code>content.js</code> and <code>content.css</code> against a simulated YouTube inline hover preview (<code>&lt;ytd-video-preview&gt;</code>).</p>
+      </div>
+      <a class="popup-preview-btn" href="../popup.html" target="_blank">View Popup UI &nearr;</a>
+    </div>
+
+    <div class="grid" id="videoGrid"></div>
+
+    <div class="hint-bar">
+      <span><strong>Expand:</strong> Click floating pill or <kbd>Shift+F</kbd></span>
+      <span><strong>Play/Pause:</strong> <kbd>Space</kbd> / click video</span>
+      <span><strong>Sound:</strong> <kbd>M</kbd> or volume slider</span>
+      <span><strong>Seek:</strong> Drag bar or <kbd>&larr;</kbd> <kbd>&rarr;</kbd></span>
+      <span><strong>Exit:</strong> <kbd>Esc</kbd> or &times; button</span>
+    </div>
+  </main>
+
+  <!-- Simulated YouTube singleton hover preview container -->
+  <ytd-video-preview id="mockPreview">
+    <div id="inline-preview-player">
+      <video id="previewVideo" src="sample.mp4" muted loop playsinline preload="auto"></video>
+      <div class="ytp-inline-preview-controls">
+        <button type="button" class="native-pill" data-ytpe-native-mute id="nativeMuteBtn">Muted</button>
+      </div>
+      <div class="native-preview-bar"><span id="nativeBarFill"></span></div>
+    </div>
+    <div id="meta" class="preview-meta">
+      <div class="t" id="previewTitle">Video Title</div>
+      <div class="s" id="previewChannel">Channel</div>
+    </div>
+  </ytd-video-preview>
+
+  <script>
+    const VIDEOS = [
+      {
+        title: "Building a Minimal Chrome Extension in Manifest V3",
+        channel: "Web Craft Lab",
+        views: "42K views · 2 days ago",
+        duration: "0:25",
+        url: "https://www.youtube.com/watch?v=demo1",
+        grad: "linear-gradient(135deg, #1d2671, #c33764)",
+        tag: "Hover to Preview",
+        initials: "WC",
+        avatarColor: "#c33764",
+      },
+      {
+        title: "10 Productivity Tips for Faster Browser Navigation",
+        channel: "Keyboard First",
+        views: "128K views · 1 week ago",
+        duration: "0:25",
+        url: "https://www.youtube.com/watch?v=demo2",
+        grad: "linear-gradient(135deg, #0f2027, #203a43, #2c5364)",
+        tag: "Inline Preview Ready",
+        initials: "KF",
+        avatarColor: "#2c5364",
+      },
+      {
+        title: "How YouTube's Hover Preview Player Works Under the Hood",
+        channel: "DOM Deep Dives",
+        views: "89K views · 3 weeks ago",
+        duration: "0:25",
+        url: "https://www.youtube.com/watch?v=demo3",
+        grad: "linear-gradient(135deg, #3a1c71, #d76d77, #ffaf7b)",
+        tag: "Hover to Test HUD",
+        initials: "DD",
+        avatarColor: "#d76d77",
+      },
+      {
+        title: "Designing Dark-Glass Overlays That Feel Native",
+        channel: "UI Studio",
+        views: "61K views · 5 days ago",
+        duration: "0:25",
+        url: "https://www.youtube.com/watch?v=demo4",
+        grad: "linear-gradient(135deg, #134e5e, #71b280)",
+        tag: "Smooth Scrubbing",
+        initials: "US",
+        avatarColor: "#134e5e",
+      },
+      {
+        title: "Understanding Pointer Events & Hover Locking in JS",
+        channel: "Frontend Systems",
+        views: "34K views · 10 days ago",
+        duration: "0:25",
+        url: "https://www.youtube.com/watch?v=demo5",
+        grad: "linear-gradient(135deg, #4b1248, #f0c27b)",
+        tag: "Hover Simulation",
+        initials: "FS",
+        avatarColor: "#6a1b65",
+      },
+      {
+        title: "Fullscreen API vs. Theater Overlay: UX Tradeoffs",
+        channel: "Product Design Notes",
+        views: "52K views · 1 month ago",
+        duration: "0:25",
+        url: "https://www.youtube.com/watch?v=demo6",
+        grad: "linear-gradient(135deg, #232526, #414345)",
+        tag: "Two Expand Modes",
+        initials: "PD",
+        avatarColor: "#414345",
+      },
+    ];
+
+    const grid = document.getElementById("videoGrid");
+    const mockPreview = document.getElementById("mockPreview");
+    const previewVideo = document.getElementById("previewVideo");
+    const previewTitle = document.getElementById("previewTitle");
+    const previewChannel = document.getElementById("previewChannel");
+    const nativeMuteBtn = document.getElementById("nativeMuteBtn");
+    const nativeBarFill = document.getElementById("nativeBarFill");
+
+    let hideTimer = null;
+
+    function showPreviewForCard(cardEl, vid) {
+      if (window.__YTPE__ && window.__YTPE__.isExpanded()) return;
+      clearTimeout(hideTimer);
+      const rect = cardEl.querySelector(".thumb").getBoundingClientRect();
+      mockPreview.style.width = `${rect.width}px`;
+      mockPreview.style.top = `${Math.max(12, rect.top)}px`;
+      mockPreview.style.left = `${rect.left}px`;
+      mockPreview.querySelector("#inline-preview-player").style.height = `${rect.height}px`;
+      previewTitle.textContent = vid.title;
+      previewChannel.textContent = vid.channel;
+      mockPreview.setAttribute("active", "");
+      previewVideo.muted = true;
+      nativeMuteBtn.textContent = "Muted";
+      previewVideo.play().catch(() => {});
+    }
+
+    function hidePreview() {
+      if (window.__YTPE__ && window.__YTPE__.isExpanded()) return;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (window.__YTPE__ && window.__YTPE__.isExpanded()) return;
+        mockPreview.removeAttribute("active");
+        previewVideo.pause();
+      }, 180);
+    }
+
+    nativeMuteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      previewVideo.muted = !previewVideo.muted;
+      nativeMuteBtn.textContent = previewVideo.muted ? "Muted" : "Sound On";
+    });
+
+    previewVideo.addEventListener("timeupdate", () => {
+      if (previewVideo.duration > 0) {
+        nativeBarFill.style.width = `${(previewVideo.currentTime / previewVideo.duration) * 100}%`;
+      }
+    });
+
+    mockPreview.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+    mockPreview.addEventListener("mouseleave", hidePreview);
+
+    VIDEOS.forEach((vid) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.setAttribute("data-ytpe-card", "");
+      card.innerHTML = `
+        <div class="thumb" data-ytpe-thumb>
+          <div class="thumb-art" style="background: ${vid.grad}">
+            <span class="sub">${vid.tag}</span>
+            <span>&#9654; Live Preview</span>
+          </div>
+          <span class="duration">${vid.duration}</span>
+        </div>
+        <div class="meta">
+          <div class="avatar" style="background: ${vid.avatarColor}">${vid.initials}</div>
+          <div>
+            <h3><a href="${vid.url}" data-ytpe-title style="color:inherit;text-decoration:none">${vid.title}</a></h3>
+            <p>${vid.channel} · ${vid.views}</p>
+          </div>
+        </div>
+      `;
+      card.addEventListener("mouseenter", () => showPreviewForCard(card, vid));
+      card.addEventListener("mouseleave", hidePreview);
+      grid.appendChild(card);
+    });
+  </script>
+  <script src="../content.js"></script>
+</body>
+</html>
