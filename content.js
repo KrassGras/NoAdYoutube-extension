@@ -318,15 +318,17 @@
       const rect = target.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      target.dispatchEvent(
-        new MouseEvent("mousemove", { bubbles: true, cancelable: true, clientX: cx, clientY: cy })
-      );
-      if (lastHoveredCard) {
-        lastHoveredCard.dispatchEvent(
-          new MouseEvent("mousemove", { bubbles: true, cancelable: true, clientX: cx, clientY: cy })
+      ["mouseover", "mousemove"].forEach((type) => {
+        target.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, cancelable: true, clientX: cx, clientY: cy })
         );
-      }
-    }, 1200);
+        if (lastHoveredCard) {
+          lastHoveredCard.dispatchEvent(
+            new MouseEvent(type, { bubbles: true, cancelable: true, clientX: cx, clientY: cy })
+          );
+        }
+      });
+    }, 800);
   }
 
   function stopKeepAlive() {
@@ -402,8 +404,8 @@
     detachVideoListeners();
     const onUpdate = () => syncHudState();
     const onPauseGuard = () => {
-      // If YouTube's hover teardown tries to pause immediately after expanding, resume it.
-      if (isExpanded && !userPaused && Date.now() - expandedAt < 1200) {
+      // If YouTube's hover/blur teardown pauses the video while expanded (and user didn't pause), resume it.
+      if (isExpanded && !userPaused) {
         video.play().catch(() => {});
       }
       syncHudState();
@@ -717,9 +719,21 @@
     { passive: true }
   );
 
-  // Capture-phase hover-leave & move blockers when expanded
+  // Capture-phase hover-leave, focus-loss & move blockers when expanded
   ["mouseleave", "pointerleave", "mouseout", "pointerout"].forEach((eventType) => {
     window.addEventListener(eventType, blockLeaveEvent, true);
+  });
+
+  ["blur", "focusout"].forEach((eventType) => {
+    window.addEventListener(
+      eventType,
+      (e) => {
+        if (isExpanded && settings.hoverLock) {
+          e.stopImmediatePropagation();
+        }
+      },
+      true
+    );
   });
 
   ["mousemove", "pointermove", "mouseover", "pointerover", "mouseenter", "pointerenter"].forEach((eventType) => {
