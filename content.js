@@ -219,10 +219,25 @@
   toastEl.className = "ytpe-toast";
 
   function mountUI() {
-    if (!document.body.contains(expandBtn)) document.body.appendChild(expandBtn);
     if (!document.body.contains(backdrop)) document.body.appendChild(backdrop);
     if (!document.body.contains(hud)) document.body.appendChild(hud);
     if (!document.body.contains(toastEl)) document.body.appendChild(toastEl);
+  }
+
+  function mountExpandButton(preview) {
+    // Mount inside ytd-video-preview (never on document.body) so moving the
+    // cursor onto the button never fires mouseleave/pointerleave on the preview.
+    const host =
+      preview.querySelector("#video-preview-container") ||
+      preview.querySelector("#player-container") ||
+      preview;
+
+    if (window.getComputedStyle(host).position === "static") {
+      host.style.position = "relative";
+    }
+    if (expandBtn.parentElement !== host) {
+      host.appendChild(expandBtn);
+    }
   }
 
   const hudTitle = hud.querySelector("#ytpe-hud-title");
@@ -242,8 +257,17 @@
   const speedBtn = hud.querySelector("#ytpe-speed-btn");
   const fsBtn = hud.querySelector("#ytpe-fs-btn");
 
-  // --- Hover Lock (keeps YouTube preview alive while expanded) ---
+  // --- Hover Lock (keeps YouTube preview alive while expanded & while hovering Expand button) ---
   function blockLeaveEvent(e) {
+    const movingToButton =
+      e.relatedTarget &&
+      (e.relatedTarget === expandBtn || expandBtn.contains(e.relatedTarget));
+
+    if (movingToButton) {
+      e.stopImmediatePropagation();
+      return;
+    }
+
     if (!isExpanded || !settings.hoverLock) return;
     if (
       activePreview &&
@@ -505,11 +529,7 @@
     }
 
     mountUI();
-    const rect = found.preview.getBoundingClientRect();
-    const top = Math.max(10, rect.top + 10);
-    const left = Math.max(10, rect.left + 10);
-    expandBtn.style.top = `${top}px`;
-    expandBtn.style.left = `${left}px`;
+    mountExpandButton(found.preview);
     expandBtn.classList.add("ytpe-visible");
   }
 
@@ -522,18 +542,24 @@
   }
 
   // --- Event Listeners ---
-  expandBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    expandPreview();
+  // Prevent YouTube's underlying thumbnail link / preview handlers from reacting to button clicks
+  ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach((evType) => {
+    expandBtn.addEventListener(evType, (e) => {
+      e.stopPropagation();
+      if (evType === "click" || evType === "pointerdown" || evType === "mousedown") {
+        e.preventDefault();
+      }
+      if (evType === "click") {
+        expandPreview();
+      }
+    });
   });
 
   // Keep hover state alive on the preview when hovering the Expand button itself
-  expandBtn.addEventListener("mouseenter", () => {
-    const found = getActivePreviewElement();
-    if (found) {
-      found.preview.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-    }
+  ["pointerenter", "mouseenter", "pointerover", "mouseover"].forEach((evType) => {
+    expandBtn.addEventListener(evType, (e) => {
+      e.stopPropagation();
+    });
   });
 
   closeBtn.addEventListener("click", collapsePreview);

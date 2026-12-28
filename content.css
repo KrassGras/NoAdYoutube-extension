@@ -5,9 +5,11 @@ body.ytpe-scroll-lock {
   overflow: hidden !important;
 }
 
-/* Floating "Expand" button overlaid on the active YouTube hover preview */
+/* Floating "Expand" button mounted inside the active YouTube hover preview */
 .ytpe-expand-btn {
-  position: fixed;
+  position: absolute;
+  top: 10px;
+  left: 10px;
   z-index: 2147483000;
   display: inline-flex;
   align-items: center;
